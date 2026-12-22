@@ -1,0 +1,87 @@
+import pygame
+import random
+import sys
+from PIL import Image, ImageDraw, ImageFont
+
+# 1. إعدادات النافذة واللون الأخضر المضيء
+WIDTH, HEIGHT = 900, 500
+BG_COLOR = (10, 15, 12)
+PARTICLE_COLOR = (66, 230, 149)  # #42E695
+
+pygame.init()
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("عِزُّنا بطبعنا - Particle Text")
+clock = pygame.time.Clock()
+
+# 2. اكتب أي نص تحبه هنا
+TEXT = "عِزُّنا بطبعنا"
+
+# 3. دالة لاستخراج نقاط النص
+def get_text_particles(text):
+    font_size = 100
+    try:
+        # خط يدعم العربي في ويندوز
+        font = ImageFont.truetype("arial.ttf", font_size)
+    except:
+        font = ImageFont.load_default()
+
+    img = Image.new("L", (WIDTH, HEIGHT), 0)
+    draw = ImageDraw.Draw(img)
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    draw.text(((WIDTH - tw) // 2, (HEIGHT - th) // 2), text, font=font, fill=255)
+
+    particles = []
+    step = 4  # كثافة النقاط
+    for y in range(0, HEIGHT, step):
+        for x in range(0, WIDTH, step):
+            if img.getpixel((x, y)) > 128:
+                particles.append({
+                    "target_x": x,
+                    "target_y": y,
+                    "x": x + random.randint(-50, 50),
+                    "y": y + random.randint(-50, 50),
+                    "vx": 0,
+                    "vy": 0
+                })
+    return particles
+
+particles = get_text_particles(TEXT)
+
+# 4. الحلقة الرئيسية للمحاكاة
+running = True
+while running:
+    screen.fill(BG_COLOR)
+    mx, my = pygame.mouse.get_pos()
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    for p in particles:
+        dx = p["x"] - mx
+        dy = p["y"] - my
+        dist = (dx**2 + dy**2) ** 0.5
+
+        # حرك الجزيئات بعيداً عن الماوس
+        if dist < 80 and dist > 0:
+            force = (80 - dist) / 80 * 8
+            p["vx"] += (dx / dist) * force
+            p["vy"] += (dy / dist) * force
+
+        # عودة الجزيئات لمكانها الأصلي
+        p["vx"] += (p["target_x"] - p["x"]) * 0.05
+        p["vy"] += (p["target_y"] - p["y"]) * 0.05
+
+        p["vx"] *= 0.85
+        p["vy"] *= 0.85
+        p["x"] += p["vx"]
+        p["y"] += p["vy"]
+
+        pygame.draw.circle(screen, PARTICLE_COLOR, (int(p["x"]), int(p["y"])), 2)
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+sys.exit()
